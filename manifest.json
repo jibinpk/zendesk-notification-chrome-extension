@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Zendesk View Monitor (No API)",
+  "description": "Monitors a specified Zendesk view page for new or open tickets via DOM observation and sends desktop notifications.",
+  "version": "1.0.0",
+  "options_page": "options.html",
+  "permissions": [
+    "storage",
+    "notifications",
+    "alarms",
+    "tabs",
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Zendesk View Monitor"
+  }
+}

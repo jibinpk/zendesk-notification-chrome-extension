@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Zendesk View Monitor - Options</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+  :root {
+    color-scheme: light dark;
+    --accent: #246beb;
+    --danger: #b00020;
+    --ok: #0a7d29;
+    --warn: #b88600;
+    --bg-alt: #f5f7fa;
+  }
+  body {
+    font-family: system-ui, Arial, sans-serif;
+    margin: 1.6rem;
+    max-width: 760px;
+    line-height: 1.35;
+  }
+  h1 { margin: 0 0 1rem; font-size: 1.55rem; }
+  h2 { margin-top: 2rem; font-size: 1.15rem; }
+  label { font-weight: 600; display: block; margin-top: 1rem; }
+  input[type=text], input[type=number] {
+    width: 100%; padding: 0.55rem 0.6rem;
+    border: 1px solid #ccc; border-radius: 4px;
+    font-size: 0.95rem; box-sizing: border-box;
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  small { color: #555; display: block; margin-top: 0.25rem; font-size: 0.7rem; letter-spacing: 0.3px; }
+  button {
+    cursor: pointer; border: 1px solid var(--accent);
+    background: var(--accent); color: #fff;
+    padding: 0.55rem 1.05rem; border-radius: 4px;
+    font-size: 0.85rem; margin: 0.4rem 0.4rem 0 0;
+    display: inline-flex; align-items: center; gap: 0.3rem;
+  }
+  button.secondary {
+    background: #fff; color: var(--accent); border: 1px solid var(--accent);
+  }
+  button.danger {
+    background: var(--danger); border-color: var(--danger);
+  }
+  fieldset {
+    border: 1px solid #d3d7de; border-radius: 6px; padding: 0.9rem 1rem;
+    margin-top: 1.2rem; background: var(--bg-alt);
+  }
+  legend {
+    padding: 0 0.4rem; font-size: 0.85rem; letter-spacing: 0.5px;
+    text-transform: uppercase; font-weight: 600; color: #333;
+  }
+  .row { margin-bottom: 0.6rem; }
+  .flex { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .half { flex: 1 1 240px; }
+  .status {
+    margin-top: 1rem; min-height: 1.2rem; font-size: 0.8rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    white-space: pre-wrap;
+  }
+  .status.ok { color: var(--ok); }
+  .status.error { color: var(--danger); }
+  .status.warn { color: var(--warn); }
+  details { margin-top: 1rem; }
+  details > summary {
+    cursor: pointer; font-weight: 600; padding: 0.4rem 0;
+    list-style: none; outline: none;
+  }
+  details > summary::-webkit-details-marker { display: none; }
+  code {
+    background: #eee; padding: 2px 5px; border-radius: 4px;
+    font-size: 0.75rem; font-family: ui-monospace, monospace;
+  }
+  hr { margin: 2rem 0; border: none; border-top: 1px solid #ddd; }
+  .badge {
+    display: inline-block; background: var(--accent); color: #fff;
+    padding: 0.1rem 0.45rem; border-radius: 0.5rem; font-size: 0.65rem;
+    letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .inline-note { font-size: 0.7rem; color: #666; margin-left: 0.5rem; }
+</style>
+</head>
+<body>
+  <h1>Zendesk View Monitor <span class="badge">Options</span></h1>
+
+  <form id="configForm" autocomplete="off">
+    <label for="viewUrl">Zendesk View URL</label>
+    <input id="viewUrl" type="text" placeholder="https://YOURDOMAIN.zendesk.com/agent/filters/########" required />
+    <small>Paste the full view URL you want monitored. The page must remain open in a tab.</small>
+
+    <div class="flex">
+      <div class="half">
+        <label for="scanIntervalSec">Background Scan Interval (sec)</label>
+        <input id="scanIntervalSec" type="number" min="10" step="5" value="30" />
+        <small>Alarm-triggered re-scan cadence. DOM mutations trigger near-real-time scans regardless.</small>
+      </div>
+      <div class="half">
+        <label for="statusKeywords">Status Keywords (comma list)</label>
+        <input id="statusKeywords" type="text" value="New,Open" />
+        <small>Only tickets containing one of these (case-insensitive) are considered.</small>
+      </div>
+    </div>
+
+    <label>
+      <input id="autoOpenTab" type="checkbox" />
+      Attempt to reopen the view tab if missing (experimental)
+    </label>
+
+    <details>
+      <summary>Advanced Selectors &amp; Parsing (optional)</summary>
+      <fieldset>
+        <legend>DOM Mapping</legend>
+        <div class="row">
+          <label for="ticketRowSelector">Ticket Row Selector</label>
+          <input id="ticketRowSelector" type="text" value="table tbody tr" />
+          <small>Each matched element is treated as a ticket row.</small>
+        </div>
+        <div class="row">
+          <label for="linkSelector">Ticket Link Selector</label>
+          <input id="linkSelector" type="text" value="a[href*='/agent/tickets/']" />
+          <small>Used to extract ticket ID and title (href should contain /agent/tickets/&lt;id&gt;).</small>
+        </div>
+        <div class="row">
+          <label for="statusCellSelector">Status Cell Selector</label>
+          <input id="statusCellSelector" type="text" value="td" />
+          <small>All matching descendants are scanned for status keywords.</small>
+        </div>
+      </fieldset>
+    </details>
+
+    <div style="margin-top:1.2rem;">
+      <button type="submit" id="saveBtn">Save Settings</button>
+      <button type="button" class="secondary" id="testNotification">Test Notification</button>
+      <button type="button" class="secondary" id="diagnosticBtn">Diagnostic</button>
+      <button type="button" class="danger" id="resetStateBtn" title="Clears last tickets so they can notify again.">Reset Seen Tickets</button>
+    </div>
+    <div id="status" class="status"></div>
+  </form>
+
+  <hr />
+
+  <h2>Troubleshooting</h2>
+  <ul style="font-size:0.8rem; line-height:1.3;">
+    <li>No notification? Use <strong>Diagnostic</strong> to verify permissions &amp; icon detection.</li>
+    <li>Make sure the Zendesk tab is open and matches the prefix of the saved View URL exactly.</li>
+    <li>Adjust selectors if the DOM structure differs (Agent Workspace variants).</li>
+    <li>Reset Seen Tickets to force re-alerting in a test scenario.</li>
+  </ul>
+
+<script>
+/* ===============================
+   Embedded Options Logic
+   =============================== */
+
+const UI = {
+  form: document.getElementById('configForm'),
+  viewUrl: document.getElementById('viewUrl'),
+  scanIntervalSec: document.getElementById('scanIntervalSec'),
+  statusKeywords: document.getElementById('statusKeywords'),
+  ticketRowSelector: document.getElementById('ticketRowSelector'),
+  linkSelector: document.getElementById('linkSelector'),
+  statusCellSelector: document.getElementById('statusCellSelector'),
+  autoOpenTab: document.getElementById('autoOpenTab'),
+  testBtn: document.getElementById('testNotification'),
+  diagBtn: document.getElementById('diagnosticBtn'),
+  resetStateBtn: document.getElementById('resetStateBtn'),
+  status: document.getElementById('status')
+};
+
+const FALLBACK_ICON = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAQAAACqZ0ixAAABj0lEQVR42u2Xv0sDQRDHv6sAkQSS7AIl2Ag2BN7AEuwCq0DgClhJ6AK2wWsIDNAHwA2QADZcjLapiferMfjk5O9r5YyT6Z7z3zrn3HnvC+IFCKRSKRSIQ0V6AVaAJ+AG6Aq+GCoB/mGxwAt4EqU0r//O1gT6yMHHkKajBAQ7lOMFZB1AjiqSBrAHZOhPjye6E8IkOAajfkGMdM7omQjW/2K0AJcAiMAKcBz0wN7afRXMCh0wPpuGF8n+lLLd0jQfqk3u3e4LFgLCHxSiUhwEhgH9hw/JNXahbQiT0ASuA+YWUNr0yxmyuCHkaAZe9UlPxAuT6uyCRlEtcYw732GXb6GVe3cJBR9zwEusDStGfHxCd/oBonhgDZy0gDGkJKwVfSzmKc361wZ4GNwDIdIVhwOExVIOlGgLvCuCjhg+xJn+A/QLzwR8M+Vb6CzguY5Pw+0VvlFRteMl4dy+81iw08u6ZVJ3iEywDzzbIY5faLtE+jwNn1bNe0LUV4+HqQCr8Gn63A/EgSYSqWk1CbO/1IDP4VJoQJYVSSqRSH4B+2AxPdG/3T20AAAAASUVORK5CYII=";
+
+function setStatus(msg, cls) {
+  UI.status.className = "status " + (cls || "");
+  UI.status.textContent = msg;
+  if (msg) {
+    console.log("[options] " + msg);
+  }
+}
+
+async function loadConfig() {
+  const { config } = await chrome.storage.sync.get(["config"]);
+  const defaults = {
+    viewUrl: "",
+    scanIntervalSec: 30,
+    ticketRowSelector: "table tbody tr",
+    linkSelector: "a[href*='/agent/tickets/']",
+    statusCellSelector: "td",
+    statusKeywords: ["New","Open"],
+    autoOpenTab: false
+  };
+  const c = { ...defaults, ...config };
+  UI.viewUrl.value = c.viewUrl;
+  UI.scanIntervalSec.value = c.scanIntervalSec;
+  UI.ticketRowSelector.value = c.ticketRowSelector;
+  UI.linkSelector.value = c.linkSelector;
+  UI.statusCellSelector.value = c.statusCellSelector;
+  UI.statusKeywords.value = c.statusKeywords.join(", ");
+  UI.autoOpenTab.checked = c.autoOpenTab;
+  setStatus("Configuration loaded.", "ok");
+}
+
+async function saveConfig(e) {
+  e.preventDefault();
+  const config = {
+    viewUrl: UI.viewUrl.value.trim(),
+    scanIntervalSec: parseInt(UI.scanIntervalSec.value, 10) || 30,
+    ticketRowSelector: UI.ticketRowSelector.value.trim(),
+    linkSelector: UI.linkSelector.value.trim(),
+    statusCellSelector: UI.statusCellSelector.value.trim(),
+    statusKeywords: UI.statusKeywords.value.split(",").map(s => s.trim()).filter(Boolean),
+    autoOpenTab: UI.autoOpenTab.checked
+  };
+  await chrome.storage.sync.set({ config });
+  setStatus("Settings saved.", "ok");
+
+  if (typeof Notification !== "undefined" && Notification.permission === "default") {
+    try {
+      const p = await Notification.requestPermission();
+      console.log("[options] Notification permission ->", p);
+    } catch (err) {
+      console.warn("[options] Permission request failed:", err);
+    }
+  }
+}
+
+async function resolveIconUrl() {
+  const iconPath = chrome.runtime.getURL("icons/icon128.png");
+  try {
+    const r = await fetch(iconPath, { method: "HEAD" });
+    if (r.ok) return iconPath;
+  } catch (e) {
+    console.warn("[options] HEAD icon128 failed:", e);
+  }
+  return FALLBACK_ICON;
+}
+
+async function testNotification() {
+  if (Notification && Notification.permission === "denied") {
+    setStatus("Notifications blocked at OS/browser level.", "error");
+    return;
+  }
+  const iconUrl = await resolveIconUrl();
+  try {
+    const id = await chrome.notifications.create({
+      type: "basic",
+      iconUrl,
+      title: "Test Notification",
+      message: "Zendesk View Monitor test @ " + new Date().toLocaleTimeString(),
+      priority: 2
+    });
+    setStatus("Test notification created (ID: " + id + "). Check notification center.", "ok");
+  } catch (e) {
+    console.error("Notification create error:", e, chrome.runtime.lastError);
+    setStatus("Notification failed: " + (chrome.runtime.lastError?.message || e.message), "error");
+  }
+}
+
+async function runDiagnostic() {
+  const diag = {
+    notifPermission: Notification?.permission,
+    hasChromeNotifications: !!chrome.notifications,
+    icon128Exists: false
+  };
+  try {
+    const res = await fetch(chrome.runtime.getURL("icons/icon128.png"));
+    diag.icon128Exists = res.ok;
+  } catch {}
+  console.table(diag);
+  setStatus("Diagnostic: permission=" + diag.notifPermission +
+            " icon128Exists=" + diag.icon128Exists, diag.icon128Exists ? "ok" : "warn");
+  try {
+    const id = await chrome.notifications.create({
+      type: "basic",
+      iconUrl: diag.icon128Exists ? chrome.runtime.getURL("icons/icon128.png") : FALLBACK_ICON,
+      title: "Diagnostic Notification",
+      message: "If you see this, notifications API works.",
+      priority: 1
+    });
+    console.log("[diagnostic] Notification id:", id);
+  } catch (e) {
+    console.error("[diagnostic] notification error", e, chrome.runtime.lastError);
+  }
+}
+
+async function resetSeenTickets() {
+  await chrome.storage.local.remove("lastTickets");
+  setStatus("Seen ticket cache cleared. Next detection will re-notify existing rows.", "warn");
+}
+
+UI.form.addEventListener("submit", saveConfig);
+UI.testBtn.addEventListener("click", testNotification);
+UI.diagBtn.addEventListener("click", runDiagnostic);
+UI.resetStateBtn.addEventListener("click", resetSeenTickets);
+
+document.addEventListener("DOMContentLoaded", loadConfig);
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+Placeholder for icons. Add your 16,32,48,128 px PNG icons in the icons/ directory:
+- icon16.png
+- icon32.png
+- icon48.png
+- icon128.png
